@@ -1,16 +1,12 @@
 # rr-studio
 
-This repo records behind the scenes glimpses into experiments with L5,
-SuperCollider, etc. as part of a studio practice. 
+This repo has notes and artifacts from creative-coding experiments with L5,
+SuperCollider, Pd, etc. as part of a studio practice. 
 
-Project subfolders here each address some aspect of me incrementally exploring
-bits and pieces of plans for stuff that I want to make. Things here may lack a
-full explanation of relevant context or be otherwise incomplete. In many cases,
-a project subfolder will contain a sketch or patch used in one of my videos.
-But, I may not link to the videos from here.
-
-TL;DR This is not "software". Rather it's fragmentary documentation of an art
-practice.
+Project subfolders here are organized by year and typically each have files for
+a small experiment or test to go with one of my videos. I've got a plan for how
+these fit together toward larger goals, but I don't go out of my way to explain
+that here. This is mostly rough documentation of work in progress.
 
 
 ## L5 and Font Dependencies
@@ -66,5 +62,3 @@ Optional: Check graph in VNC with `qjackctl`
 ```
 "whatever.sc".load;
 ```
-
-
