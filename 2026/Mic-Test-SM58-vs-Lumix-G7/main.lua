@@ -1,7 +1,7 @@
 -- Mic Test SM58 vs Lumix G7
 -- Visualizer for a mic test video with Shure SM58 vs Lumix G7 internal mic.
 
-package.path = package.path .. ";" .. love.filesystem.getSource() .. "/../../L5/?.lua"
+package.path = package.path .. ";" .. love.filesystem.getSource() .. "/../../../L5/?.lua"
 require("L5")
 
 

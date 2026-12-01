@@ -17,7 +17,7 @@ Useful Related Stuff:
 -- CAUTION: This package path expects that you have the L5 repo checked out
 -- next in the same parent directory as the rr-studio repo.
 package.path = package.path .. ";" .. love.filesystem.getSource()
-	.. "../../L5/?.lua"
+	.. "/../../../L5/?.lua"
 require("L5")
 
 

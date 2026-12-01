@@ -1,7 +1,7 @@
 -- RtMidi FFI Test
 -- Use RtMidi library (Debian librtmidi7 package) to test MIDI IO in L5
 
-package.path = package.path .. ";" .. love.filesystem.getSource() .. "/../../L5/?.lua"
+package.path = package.path .. ";" .. love.filesystem.getSource() .. "/../../../L5/?.lua"
 require("L5")
 local rtmidi = require("rtmidi")
 
