@@ -1,6 +1,7 @@
 package.path = package.path .. ";" .. love.filesystem.getSource() .. "/../../../L5/?.lua"
 require("L5")
 local mididev = require("mididev")
+local drumMap = require("drum_map")
 
 
 -- ==========================================================================
@@ -10,11 +11,12 @@ local _now = love.timer.getTime
 local _sleep = love.timer.sleep
 
 -- Global vars
-local labelA,labelB="",""
+local labels = {}
 local launchpad = mididev.MidiDev()  -- MidiDev object for launchpad
 local tDraw = 1/30                   -- drawing update period in seconds
 local tPoll = 1/200                  -- midi polling period in seconds
 local tEndUpdate = _now() - tPoll    -- ending time of last fast update
+local lpBtnFill=2                    -- launchpad button fill color
 
 -- ==========================================================================
 
@@ -37,7 +39,19 @@ local function launchpadFill(color)
     end
 end
 
+local function appendLabel(text)
+    labels[#labels+1] = text
+    if #labels > 5 then table.remove(labels,1) end
+end
+
 -- ==========================================================================
+
+
+-- Click mouse to clear labels.
+-- (helps set up an initial Launchpad button pattern at start of video)
+function mouseReleased()
+    labels = {}
+end
 
 function setup()
     -- NOTE: no framerate() call here because love.update() polls midi fast
@@ -50,19 +64,19 @@ function setup()
         print(("  %3s  %d  %s"):format(dir,port,name))
     end
     launchpad:openPortsByNameMatch("Launchpad")
-    launchpadFill(26)
-    labelA="--"
-    labelB="color=26"
+    launchpadFill(lpBtnFill)
 end
 
 -- ==========================================================================
 
 local function noteDown(chan,num)
-    launchpad:noteOn(chan,num,8)
+    launchpad:noteOn(chan,num,3) -- 8
+    local name = drumMap[num]
+    appendLabel(name)
 end
 
 local function noteUp(chan,num)
-    launchpad:noteOn(chan,num,0)
+    launchpad:noteOn(chan,num,83)
 end
 
 local function ccDown(chan,num)
@@ -72,16 +86,30 @@ end
 local function ccUp(chan,num)
     launchpad:cc(chan,num,0)
     -- Do color fill cycling for first 4 cc buttons
-    if num>=104 and num<=107 then
-        launchpadFill(109-num)
+    if num==104 then
+        if lpBtnFill+4<=127 then lpBtnFill=lpBtnFill+4 end
+        launchpadFill(lpBtnFill)
+        appendLabel(("[fill = %d]"):format(lpBtnFill))
+    elseif num==105 then
+        if lpBtnFill-4>0 then lpBtnFill=lpBtnFill-4 end
+        launchpadFill(lpBtnFill)
+        appendLabel(("[fill = %d]"):format(lpBtnFill))
+    elseif num==106 then
+        if lpBtnFill-1>0 then lpBtnFill=lpBtnFill-1 end
+        launchpadFill(lpBtnFill)
+        appendLabel(("[fill = %d]"):format(lpBtnFill))
+    elseif num==107 then
+        if lpBtnFill+1<=127 then lpBtnFill=lpBtnFill+1 end
+        launchpadFill(lpBtnFill)
+        appendLabel(("[fill = %d]"):format(lpBtnFill))
     elseif num==108 then
-        labelB="Palette Page 0"
+        appendLabel("[Palette Page 0]")
         launchpadPalette(0)
     elseif num==109 then
-        labelB="Palette Page 1"
+        appendLabel("[Palette Page 1]")
         launchpadPalette(1)
     elseif num==110 then
-        labelB="Clear"
+        appendLabel("[Clear]")
         launchpadFill(0)
     end
 end
@@ -135,7 +163,7 @@ function draw()
     clear()
     background(0)
     -- Labels
+    local str = table.concat(labels,"\n")
     textSize(30)
-    text(labelA, width/9.5, 130)
-    text(labelB, width/9.5, 180)
+    text(str, width/9.5, 130)
 end
