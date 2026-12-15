@@ -16,11 +16,12 @@ local launchpad = mididev.MidiDev()  -- MidiDev object for launchpad
 local tDraw = 1/30                   -- drawing update period in seconds
 local tPoll = 1/200                  -- midi polling period in seconds
 local tEndUpdate = _now() - tPoll    -- ending time of last fast update
-local theme = {press=3,clear=0,on=2,off=83}
+local theme = {clear=0,on=2,off=83,press=4,lane={1,9,17,25,33,41,49,57}}
 
 -- Sequencer State
 local seq={
     mode="pattern",
+    prevMode="pattern",
     tempo=120,
     timeDiv=1/8,
     steps=16,
@@ -53,6 +54,10 @@ local function launchpadPalette(chan,page)
         local note,color = 81-y*10+x,i+page*64
         launchpad:noteOn(chan,note,color)
     end
+    -- Set round buttons on the right to lane theme colors
+    for row=1,8 do
+        launchpad:noteOn(chan,(9-row)*10+9,theme.lane[row])
+    end
 end
 
 local function launchpadFill(chan,color)
@@ -70,7 +75,8 @@ end
 local function firstStep() return seq.page*8-7 end
 
 local function launchpadRefreshGrid(chan)
-    if seq.mode=="pattern" then
+    local mode = seq.mode
+    if mode=="pattern" then
         local fs = firstStep()
         for row=1,8 do
             for col=1,8 do
@@ -79,9 +85,12 @@ local function launchpadRefreshGrid(chan)
                 local on = seq.lane[row].pattern[step]
                 launchpad:noteOn(chan,note,on and theme.on or theme.off)
             end
+            -- clear round buttons on the right
+            launchpad:noteOn(chan,(9-row)*10+9,theme.clear)
         end
-    elseif seq.mode=="palette0" then launchpadPalette(chan,0)
-    elseif seq.mode=="palette1" then launchpadPalette(chan,1)
+    elseif mode=="palette0" then launchpadPalette(chan,0)
+    elseif mode=="palette1" then launchpadPalette(chan,1)
+    elseif mode=="dark"     then launchpadFill(chan,theme.clear)
     end
 end
 
@@ -100,6 +109,7 @@ local function lpUp(press,chan) end
 local function lpDown(press,chan) end
 
 local function lpLeft(press,chan)
+    seq.mode = "pattern"
     if press then
         if seq.page>1 then seq.page=seq.page-1 end
         launchpadRefreshGrid(chan)
@@ -107,19 +117,28 @@ local function lpLeft(press,chan)
 end
 
 local function lpRight(press,chan)
+    seq.mode = "pattern"
     if press then
         if seq.page*8<seq.steps then seq.page=seq.page+1 end
         launchpadRefreshGrid(chan)
     end
 end
 
-local function lpSession(press,chan) end
+local function lpSession(press,chan)
+    if press then seq.prevMode=seq.mode end
+    seq.mode = press and "palette0" or seq.prevMode
+    launchpadRefreshGrid(chan)
+end
 
-local function lpUser1(press,chan) end
+local function lpUser1(press,chan)
+    if press then seq.prevMode=seq.mode end
+    seq.mode = press and "palette1" or seq.prevMode
+    launchpadRefreshGrid(chan)
+end
 
 local function lpUser2(press,chan)
-    local chan=1 
-    launchpadFill(chan,theme.clear)
+    seq.mode = "dark"
+    launchpadRefreshGrid(chan)
 end
 
 local function lpMixer(press,chan) end
@@ -129,15 +148,16 @@ local function noteEvent(press,chan,num)
     local col = num % 10
     local fs = firstStep()
     if seq.mode=="pattern" then
-        if col==9 then
-            -- Update lane selection state for press or release
-            launchpad:noteOn(chan,num,press and 3 or 0)
-        elseif press then
+        if col<=8 and press then
             -- Toggle step state for button press (no action for release)
             local step = firstStep() + col - 1
             local s = not lane.pattern[step]
             lane.pattern[step] = s
             launchpad:noteOn(chan,num,s and theme.on or theme.off)
+        end
+    elseif seq.mode=="palette0" then
+        if col==9 then
+            launchpad:noteOn(chan,num,press and 3 or 0)
         end
     end
 end
