@@ -83,10 +83,13 @@ local function launchpadRefreshGrid(chan)
                 local step = fs+col-1
                 local note = (9-row)*10+col
                 local on = seq.lane[row].pattern[step]
-                launchpad:noteOn(chan,note,on and theme.on or theme.off)
+                local color = on and theme.clear or theme.lane[row]
+                launchpad:noteOn(chan,note,color)
             end
-            -- clear round buttons on the right
-            launchpad:noteOn(chan,(9-row)*10+9,theme.clear)
+            -- clear round buttons on the right, except for the one
+            -- representing the active page
+            local color = row==seq.page and theme.on or theme.clear
+            launchpad:noteOn(chan,(9-row)*10+9,color)
         end
     elseif mode=="palette0" then launchpadPalette(chan,0)
     elseif mode=="palette1" then launchpadPalette(chan,1)
@@ -144,7 +147,8 @@ end
 local function lpMixer(press,chan) end
 
 local function noteEvent(press,chan,num)
-    local lane = seq.lane[9-math.floor(num/10)]
+    local row = 9-math.floor(num/10)
+    local lane = seq.lane[row]
     local col = num % 10
     local fs = firstStep()
     if seq.mode=="pattern" then
@@ -153,7 +157,7 @@ local function noteEvent(press,chan,num)
             local step = firstStep() + col - 1
             local s = not lane.pattern[step]
             lane.pattern[step] = s
-            launchpad:noteOn(chan,num,s and theme.on or theme.off)
+            launchpad:noteOn(chan,num,s and theme.clear or theme.lane[row])
         end
     elseif seq.mode=="palette0" then
         if col==9 then
@@ -224,8 +228,10 @@ function setup()
         print(("  %3s  %d  %s"):format(dir,port,name))
     end
     launchpad:openPortsByNameMatch("Launchpad")
+    -- Pause briefly to let MIDI initialization finish. Without a delay,
+    -- setting the initial button colors does not work.
+    _sleep(0.05)
     local chan=1
-    launchpadFill(chan,theme.clear)
     launchpadRefreshGrid(chan)
 end
 
